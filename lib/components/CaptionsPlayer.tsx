@@ -1,5 +1,12 @@
 'use client'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { AnimatePresence, motion, stagger } from 'framer-motion'
 import { useProjectsStore } from '@/stores/projects'
 import { useParams } from 'next/navigation'
@@ -122,8 +129,23 @@ export default function CaptionsPlayer() {
               key="player"
               className="flex relative overflow-hidden justify-center text-center text-light py-3 pb-8 md:w-220 cursor-default"
             >
-              <span className="inline-flex bg-background rounded-lg px-3 max-md:mx-6 leading-normal max-md:mb-20">
-                {cc}
+              <span className="inline-flex text-balance bg-background rounded-lg px-3 max-md:mx-6 leading-normal max-md:mb-20">
+                <span>
+                  {/* The scramble glyphs come from a fallback font with different
+                      widths, so fix each word's width to keep line breaks stable.
+                      0.2em is the body letter-spacing, which ch leaves out */}
+                  {cc.split(/\s+/).map((word, i) => (
+                    <Fragment key={i}>
+                      {i > 0 && ' '}
+                      <span
+                        className="inline-block whitespace-nowrap"
+                        style={{ width: `calc(${word.length} * (1ch + 0.2em))` }}
+                      >
+                        {word}
+                      </span>
+                    </Fragment>
+                  ))}
+                </span>
               </span>
               <div className="absolute bottom-0 left-0 h-3 bg-background w-full">
                 <motion.div
