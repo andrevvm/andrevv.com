@@ -33,10 +33,14 @@ const decayFragmentShader = `
   uniform float uDecay;
   uniform float uBleed;
   uniform vec2 uVideoScale;
+  uniform vec2 uFocalPoint;
   varying vec2 vUv;
 
   void main() {
-    vec2 videoUv = (vUv - 0.5) * uVideoScale + 0.5;
+    // Center the crop on the focal point, clamped so it never leaves the video
+    vec2 halfCrop = uVideoScale * 0.5;
+    vec2 center = clamp(uFocalPoint, halfCrop, 1.0 - halfCrop);
+    vec2 videoUv = (vUv - 0.5) * uVideoScale + center;
     vec4 current = texture2D(uCurrentFrame, videoUv);
 
     // Sample previous frame with a soft blur to create bleed/diffusion
@@ -138,6 +142,7 @@ function createCharacterAtlas(characters: string): CanvasTexture {
 
 const Video = () => {
   const video = useProjectsStore((store) => store.video)
+  const focalPoint = useProjectsStore((store) => store.focalPoint)
   const { gl, size } = useThree()
 
   const texture = useMemo(() => {
@@ -177,6 +182,7 @@ const Video = () => {
         uDecay: { value: 0.95 },
         uBleed: { value: 0.00015 },
         uVideoScale: { value: new Vector2(1, 1) },
+        uFocalPoint: { value: new Vector2(0.5, 0.5) },
       },
       vertexShader: meltVertexShader,
       fragmentShader: decayFragmentShader,
@@ -218,6 +224,12 @@ const Video = () => {
         canvasAspect > videoAspect ? videoAspect / canvasAspect : 1
       )
     }
+
+    // Percentages from the top left; texture V runs bottom to top
+    meltMaterialRef.current.uniforms.uFocalPoint.value.set(
+      focalPoint.x / 100,
+      1 - focalPoint.y / 100
+    )
 
     meltMaterialRef.current.uniforms.uCurrentFrame.value = textureRef.current
     meltMaterialRef.current.uniforms.uPreviousFrame.value = read.texture
@@ -353,7 +365,7 @@ const Renderer = () => {
   return (
     <motion.div
       initial={{ opacity: 0 }}
-      animate={{ opacity: slug ? 0 : 0.66 }}
+      animate={{ opacity: slug ? 0 : 0.4 }}
       transition={{ duration: 0.5, ease: 'circInOut' }}
       className="fixed inset-0 z-5"
     >

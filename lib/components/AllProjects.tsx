@@ -252,14 +252,18 @@ const Video = ({ project, idx }: { project: Project; idx: number }) => {
           console.warn('Error playing video:', error)
         })
         .then(() => {
-          useProjectsStore.setState({ video: videoRef.current })
+          const { focalX, focalY } = project.videosCollection.items[0] ?? {}
+          useProjectsStore.setState({
+            video: videoRef.current,
+            focalPoint: { x: focalX ?? 50, y: focalY ?? 50 },
+          })
         })
     } else {
       if (!videoRef.current?.paused) {
         videoRef.current?.pause()
       }
     }
-  }, [selectedIndex, idx, lowPower])
+  }, [selectedIndex, idx, lowPower, project])
   const { slug } = useParams()
   const [waiting, setWaiting] = useState(false)
 

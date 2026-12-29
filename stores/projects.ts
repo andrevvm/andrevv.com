@@ -41,6 +41,9 @@ export interface VideoItem {
   id: string
   taskData: TaskData
   subtitles: SubtitlesItem
+  /** Background shader focal point, 0–100 from the left / top */
+  focalX: number | null
+  focalY: number | null
 }
 
 export interface VideosCollection {
@@ -63,6 +66,7 @@ export type ProjectsState = {
   selectedIndex: number
   projectList: Project[]
   video: HTMLVideoElement | null
+  focalPoint: { x: number; y: number }
   lowPower: boolean | null
 }
 
@@ -70,5 +74,6 @@ export const useProjectsStore = create<ProjectsState>((set) => ({
   selectedIndex: 0,
   projectList: [],
   video: null,
+  focalPoint: { x: 50, y: 50 },
   lowPower: null,
 }))

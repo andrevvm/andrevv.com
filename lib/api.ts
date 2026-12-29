@@ -9,6 +9,8 @@ const PROJECT_INDEX_FIELDS = `
   videosCollection(limit:1) {
     items {
       taskData
+      focalX
+      focalY
       subtitles {
         url
       }
