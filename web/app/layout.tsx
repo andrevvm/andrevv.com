@@ -17,7 +17,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const allProjects = await getAllProjects(false)
+  const allProjects = await getAllProjects()
   return (
     <html lang="en">
       <head>

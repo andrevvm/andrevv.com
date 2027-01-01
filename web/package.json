@@ -1,0 +1,40 @@
+{
+  "name": "andrevv-next",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint"
+  },
+  "dependencies": {
+    "@gsap/react": "^2.1.2",
+    "@portabletext/react": "^8.0.3",
+    "@react-three/drei": "^10.7.7",
+    "@react-three/fiber": "^9.5.0",
+    "@reduxjs/toolkit": "^2.11.2",
+    "@sanity/client": "^8.18.0",
+    "@sanity/webhook": "^4.0.4",
+    "@types/three": "^0.182.0",
+    "framer-motion": "^12.26.2",
+    "hls.js": "^1.7.5",
+    "next": "16.1.2",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "react-redux": "^9.2.0",
+    "three": "^0.182.0",
+    "usehooks-ts": "^3.1.1",
+    "zustand": "^5.0.10"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.1.2",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  }
+}

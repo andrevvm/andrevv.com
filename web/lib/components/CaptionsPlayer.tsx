@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react'
 import { AnimatePresence, motion, stagger } from 'framer-motion'
 import { useProjectsStore } from '@/stores/projects'
@@ -26,14 +27,28 @@ export default function CaptionsPlayer() {
 
   const cc = useAsciiScramble(track)
 
+  // The captions file can finish loading after the video has started
+  const subscribeToTrack = useCallback(
+    (onLoad: () => void) => {
+      const trackElement = video?.querySelector('track')
+      trackElement?.addEventListener('load', onLoad)
+      return () => trackElement?.removeEventListener('load', onLoad)
+    },
+    [video]
+  )
+  const cueCount = useSyncExternalStore(
+    subscribeToTrack,
+    () => video?.textTracks[0]?.cues?.length ?? 0,
+    () => 0
+  )
+
   const cuesArray = useMemo(() => {
     const arr = []
-    const length = video?.textTracks[0]?.cues?.length || 0
-    for (let i = 0; i < length; i++) {
+    for (let i = 0; i < cueCount; i++) {
       arr.push(video?.textTracks?.[0]?.cues?.[i])
     }
     return arr
-  }, [video])
+  }, [video, cueCount])
 
   const handleTimeUpdate = useCallback(() => {
     if (video) setProgress(video.currentTime / video.duration)

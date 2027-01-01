@@ -1,13 +1,8 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { renderContentfulRichText } from "@/lib/contentfulRichText";
-import {
-  Project,
-  RoleItem,
-  TypeItem,
-  useProjectsStore,
-} from "@/stores/projects";
+import { renderPortableText } from "@/lib/portableText";
+import { type Project, useProjectsStore } from "@/stores/projects";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { useAsciiScramble } from "@/lib/hooks/useAsciiScramble";
@@ -19,13 +14,7 @@ function ScrambleText({ text }: { text: string }) {
 
 function TitleDisplay({ project }: { project: Project }) {
   const title = useAsciiScramble(project?.title ?? "");
-  const roles = useMemo(
-    () =>
-      project?.roleCollection.items
-        .map((role: RoleItem) => role.title)
-        .join(", ") ?? "",
-    [project],
-  );
+  const roles = project?.roles.join(", ") ?? "";
   const rolesDisplay = useAsciiScramble(roles);
 
   return (
@@ -56,14 +45,8 @@ export default function LayoutBottom({ projects }: { projects: Project[] }) {
   const showCreditsLabel = useAsciiScramble(showCredits ? "Less" : "More");
 
   const project = projects[selectedIndex];
-  const types = useMemo(
-    () =>
-      project?.typeCollection.items
-        .map((type: TypeItem) => type.title)
-        .join(", ") ?? "",
-    [project],
-  );
-  const typesDisplay = useAsciiScramble(types);
+  const tags = project?.tags.join(", ") ?? "";
+  const tagsDisplay = useAsciiScramble(tags);
 
   return (
     <motion.div
@@ -100,10 +83,10 @@ export default function LayoutBottom({ projects }: { projects: Project[] }) {
               <TitleDisplay project={project} />
               <div className="flex flex-col justify-center items-center text-center gap-y-4">
                 <div className="inline-flex pointer-events-auto bg-background rounded-lg px-3  py-mono-gap">
-                  {typesDisplay}
+                  {tagsDisplay}
                 </div>
                 <div className="credits flex flex-col items-center text-pretty">
-                  {renderContentfulRichText(project?.credits?.json, (value) => (
+                  {renderPortableText(project?.credits, (value) => (
                     <ScrambleText text={value} />
                   ))}
                 </div>

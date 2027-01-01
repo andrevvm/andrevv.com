@@ -1,25 +1,21 @@
 import { getAllProjects, getProjectBySlug } from '@/lib/api'
-import type { Project } from '@/stores/projects'
+import { toPlainText } from '@portabletext/react'
 import { Metadata } from 'next'
 export const revalidate = 1000000
 import { redirect } from 'next/navigation'
 
-export async function generateStaticParams({
-  params,
-}: {
-  params: { slug: string }
-}) {
-  const allProjects = await getAllProjects(false)
+export async function generateStaticParams() {
+  const allProjects = await getAllProjects()
   return allProjects.map((project) => ({ slug: project.slug }))
 }
 
 export async function generateMetadata({
   params,
 }: {
-  params: { slug: string }
+  params: Promise<{ slug: string }>
 }): Promise<Metadata> {
   const { slug } = await params
-  const project: Project = await getProjectBySlug(slug, false)
+  const project = await getProjectBySlug(slug)
 
   if (!project) {
     return {
@@ -30,12 +26,8 @@ export async function generateMetadata({
 
   return {
     title: `${project.title} — Andrew McCarthy`,
-    description: Array.isArray(project.description?.json?.content)
-      ? project.description?.json?.content
-          .flatMap((content: { content: Array<{ value: string }> }) =>
-            content.content.map((item: { value: string }) => item.value)
-          )
-          .join(' ')
+    description: project.description
+      ? project.description.map((block) => toPlainText(block)).join(' ')
       : null,
   }
 }
@@ -43,10 +35,10 @@ export async function generateMetadata({
 export default async function Project({
   params,
 }: {
-  params: { slug: string }
+  params: Promise<{ slug: string }>
 }) {
   const { slug } = await params
-  const project: Project = await getProjectBySlug(slug, false)
+  const project = await getProjectBySlug(slug)
   if (!project) {
     redirect('/')
   }

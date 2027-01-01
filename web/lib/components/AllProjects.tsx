@@ -4,7 +4,13 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { type Project, useProjectsStore } from '@/stores/projects'
 import { useScrollState } from '@/stores/scroll'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { getVideoAndThumbnail } from '@/lib/videoHelper'
+import {
+  getDimensions,
+  getPosterUrl,
+  getStreamUrl,
+  getThumbnailUrl,
+} from '@/lib/mux'
+import { useHlsVideo } from '@/lib/hooks/useHlsVideo'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 
@@ -12,15 +18,6 @@ import { useMediaQuery } from 'usehooks-ts'
 import Renderer from './Renderer'
 import ScrollIndicator from './ScrollIndicator'
 import { scrollTo } from '../utils'
-
-const getDimensions = (project: Project) => {
-  const { video, poster } = getVideoAndThumbnail(
-    project.videosCollection.items[0]?.taskData || null
-  ) ?? {}
-  const width = video?.width || poster?.width
-  const height = video?.height || poster?.height
-  return width && height ? { width, height } : { width: 16, height: 9 }
-}
 
 function Scroller({ projects }: { projects: Project[] }) {
   const divider = 1
@@ -106,7 +103,7 @@ function Scroller({ projects }: { projects: Project[] }) {
   return (
     <div className="flex flex-col gap-0 h-screen">
       {projects.map((project, idx: number) => {
-        const { width, height } = getDimensions(project)
+        const { width, height } = getDimensions(project.video)
         const isVertical = height > width
         return (
           <div
@@ -166,9 +163,6 @@ const ProjectThumbnail = ({
   project: Project
   index: number
 }) => {
-  const videoAndThumbnail = getVideoAndThumbnail(
-    project.videosCollection.items[0]?.taskData || null
-  )
   const { slug } = useParams()
   const router = useRouter()
 
@@ -187,14 +181,13 @@ const ProjectThumbnail = ({
       scroll={false}
       onClick={handleThumbClick}
     >
-      {project.videosCollection.items.map((video: any) => (
+      {project.video?.playbackId && (
         <img
           className="rounded-lg object-cover w-full h-full border-2 border-transparent hover:border-accent"
-          key={videoAndThumbnail?.thumbnail?.url}
-          src={videoAndThumbnail?.thumbnail?.url}
+          src={getThumbnailUrl(project.video)}
           draggable={false}
         />
-      ))}
+      )}
     </Link>
   )
 }
@@ -236,25 +229,38 @@ export const Thumbnails = ({
 const Video = ({ project, idx }: { project: Project; idx: number }) => {
   const selectedIndex = useProjectsStore((state) => state.selectedIndex)
   const videoRef = useRef<HTMLVideoElement>(null)
-  const videoAndThumbnail = getVideoAndThumbnail(
-    project.videosCollection.items[0]?.taskData || null
+  const playbackId = project.video?.playbackId ?? null
+
+  const isShaderSource = useProjectsStore((state) => state.videoIndex === idx)
+
+  // Only stream the selected video and its neighbours, plus the one the shader is
+  // still drawing until the next one starts. This must run before the
+  // play effect below, since attaching a source aborts a pending play()
+  useHlsVideo(
+    videoRef,
+    playbackId && getStreamUrl(playbackId),
+    Math.abs(selectedIndex - idx) <= 1 || isShaderSource
   )
   const { lowPower } = useProjectsStore((state) => state)
 
   useEffect(() => {
+    let cancelled = false
     if (selectedIndex === idx && lowPower !== true) {
       videoRef.current
         ?.play()
         .catch((error) => {
+          if (cancelled) return
           if (error.toString().includes('NotAllowedError')) {
             useProjectsStore.setState({ lowPower: true })
           }
           console.warn('Error playing video:', error)
         })
         .then(() => {
-          const { focalX, focalY } = project.videosCollection.items[0] ?? {}
+          if (cancelled) return
+          const { focalX, focalY } = project.video ?? {}
           useProjectsStore.setState({
             video: videoRef.current,
+            videoIndex: idx,
             focalPoint: { x: focalX ?? 50, y: focalY ?? 50 },
           })
         })
@@ -262,6 +268,9 @@ const Video = ({ project, idx }: { project: Project; idx: number }) => {
       if (!videoRef.current?.paused) {
         videoRef.current?.pause()
       }
+    }
+    return () => {
+      cancelled = true
     }
   }, [selectedIndex, idx, lowPower, project])
   const { slug } = useParams()
@@ -297,12 +306,7 @@ const Video = ({ project, idx }: { project: Project; idx: number }) => {
 
         <video
           ref={videoRef}
-          src={
-            videoAndThumbnail?.video?.url1080 || videoAndThumbnail?.video?.url
-          }
-          poster={
-            videoAndThumbnail?.poster?.url || videoAndThumbnail?.thumbnail?.url
-          }
+          poster={playbackId ? getPosterUrl(playbackId) : undefined}
           crossOrigin="anonymous"
           className="max-md:h-full h-auto w-full m-auto object-cover bg-black object-center rounded-4xl transition-[height]"
           muted
@@ -312,17 +316,16 @@ const Video = ({ project, idx }: { project: Project; idx: number }) => {
           onStalled={handleWait}
           onPlaying={handlePlay}
           onTimeUpdate={handlePlay}
-          data-duration={videoAndThumbnail?.video.duration}
+          data-duration={project.video?.duration}
         >
-          {project?.videosCollection.items.map((vid) => (
+          {project.video && (
             <track
-              key={`subtitles-${vid.id}`}
               default
               kind="captions"
               srcLang="en"
-              src={vid.subtitles?.url || `/vtt/${project.slug}.vtt`}
+              src={project.video.captionsUrl || `/vtt/${project.slug}.vtt`}
             />
-          ))}
+          )}
         </video>
       </Link>
     </>
